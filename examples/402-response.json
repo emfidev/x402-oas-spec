@@ -1,0 +1,19 @@
+{
+  "error": "Payment Required",
+  "message": "This resource requires a valid X402 payment",
+  "x402Version": 1,
+  "paymentRequirements": {
+    "scheme": "exact",
+    "network": "solana-devnet",
+    "description": "Access to premium content",
+    "payTo": "4ALzeixKQvVwVX65g9Rk9n7WPBRoMwgwymFXh5EiFpU8",
+    "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+    "maxAmountRequired": "1000000",
+    "maxTimeoutSeconds": 60
+  },
+  "instructions": {
+    "step1": "Sign a transaction with your wallet",
+    "step2": "Include the signed payment in the X-Payment-x402 header",
+    "headerExample": "X-Payment-x402: {\"transaction\":\"base58_tx\",\"network\":\"solana-devnet\"}"
+  }
+}

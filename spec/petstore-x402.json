@@ -1,0 +1,573 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Swagger Petstore - x402 Edition",
+    "description": "This is a sample Pet Store Server based on the OpenAPI 3.0 specification.\nEnhanced with x402 blockchain payments for premium pet operations.\n\n## x402 Protocol\n\nThis API uses the x402 payment protocol for premium endpoints.\nClients must include a valid payment proof in the `X-Payment-x402` header.\n\n## Gateway Support\n\nThis OpenAPI spec uses standard x402 extensions that can be implemented by:\n- Tyk Gateway\n- Kong Gateway\n- WSO2 API Manager\n- AWS API Gateway\n- Any gateway with custom middleware/plugins\n",
+    "termsOfService": "http://swagger.io/terms/",
+    "contact": {
+      "email": "apiteam@swagger.io"
+    },
+    "license": {
+      "name": "Apache 2.0",
+      "url": "http://apache.org/licenses/LICENSE-2.0.html"
+    },
+    "version": "1.0.0",
+    "x-x402-version": "1.0"
+  },
+  "externalDocs": {
+    "description": "Find out more about Swagger",
+    "url": "http://swagger.io"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8070/v1",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "pet",
+      "description": "Everything about your Pets"
+    },
+    {
+      "name": "store",
+      "description": "Access to Petstore orders"
+    },
+    {
+      "name": "user",
+      "description": "Operations about user"
+    }
+  ],
+  "paths": {
+    "/pet/{petId}": {
+      "get": {
+        "tags": ["pet"],
+        "summary": "Find pet by ID",
+        "description": "Returns a single pet",
+        "operationId": "getPetById",
+        "parameters": [
+          {
+            "name": "petId",
+            "in": "path",
+            "description": "ID of pet to return",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pet"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID supplied"
+          },
+          "404": {
+            "description": "Pet not found"
+          }
+        }
+      }
+    },
+    "/pet/findByStatus": {
+      "get": {
+        "tags": ["pet"],
+        "summary": "Finds Pets by status",
+        "description": "Multiple status values can be provided with comma separated strings",
+        "operationId": "findPetsByStatus",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Status values that need to be considered for filter",
+            "required": false,
+            "explode": true,
+            "schema": {
+              "type": "string",
+              "default": "available",
+              "enum": ["available", "pending", "sold"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pet"
+                  }
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pet"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid status value"
+          }
+        }
+      }
+    },
+    "/store/order": {
+      "post": {
+        "tags": ["store"],
+        "summary": "Place an order for a pet (Premium - requires payment)",
+        "description": "Place a new order in the store.\n\n**This endpoint requires x402 payment.**\nInclude a valid payment proof in the `X-Payment-x402` header.\n",
+        "operationId": "placeOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Order"
+              }
+            },
+            "application/xml": {
+              "schema": {
+                "$ref": "#/components/schemas/Order"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Order"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "successful operation",
+            "headers": {
+              "X-Payment-Valid": {
+                "$ref": "#/components/headers/X-Payment-Valid"
+              },
+              "X-Payment-Tx": {
+                "$ref": "#/components/headers/X-Payment-Tx"
+              },
+              "X-Payment-Network": {
+                "$ref": "#/components/headers/X-Payment-Network"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "405": {
+            "description": "Invalid input"
+          }
+        },
+        "x-x402-payment": {
+          "network": "solana-devnet",
+          "scheme": "exact",
+          "payTo": "4ALzeixKQvVwVX65g9Rk9n7WPBRoMwgwymFXh5EiFpU8",
+          "feePayer": "4ALzeixKQvVwVX65g9Rk9n7WPBRoMwgwymFXh5EiFpU8",
+          "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "maxAmountRequired": "500",
+          "description": "Place order for a pet"
+        }
+      }
+    },
+    "/store/order/{orderId}": {
+      "get": {
+        "tags": ["store"],
+        "summary": "Find purchase order by ID",
+        "description": "For valid response try integer IDs with value <= 5 or > 10. Other values will generate exceptions.",
+        "operationId": "getOrderById",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "description": "ID of order that needs to be fetched",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID supplied"
+          },
+          "404": {
+            "description": "Order not found"
+          }
+        }
+      }
+    },
+    "/user": {
+      "post": {
+        "tags": ["user"],
+        "summary": "Create user",
+        "description": "This can only be done by the logged in user.",
+        "operationId": "createUser",
+        "requestBody": {
+          "description": "Created user object",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/User"
+              }
+            },
+            "application/xml": {
+              "schema": {
+                "$ref": "#/components/schemas/User"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/User"
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 10
+          },
+          "petId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 198772
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "example": 7
+          },
+          "shipDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "Order Status",
+            "example": "approved",
+            "enum": ["placed", "approved", "delivered"]
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "xml": {
+          "name": "order"
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 10
+          },
+          "username": {
+            "type": "string",
+            "example": "theUser"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "John"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "James"
+          },
+          "email": {
+            "type": "string",
+            "example": "john@email.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "12345"
+          },
+          "phone": {
+            "type": "string",
+            "example": "12345"
+          },
+          "userStatus": {
+            "type": "integer",
+            "description": "User Status",
+            "format": "int32",
+            "example": 1
+          }
+        },
+        "xml": {
+          "name": "user"
+        }
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Dogs"
+          }
+        },
+        "xml": {
+          "name": "category"
+        }
+      },
+      "Tag": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "xml": {
+          "name": "tag"
+        }
+      },
+      "Pet": {
+        "required": ["name", "photoUrls"],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 10
+          },
+          "name": {
+            "type": "string",
+            "example": "doggie"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "photoUrls": {
+            "type": "array",
+            "xml": {
+              "wrapped": true
+            },
+            "items": {
+              "type": "string",
+              "xml": {
+                "name": "photoUrl"
+              }
+            }
+          },
+          "tags": {
+            "type": "array",
+            "xml": {
+              "wrapped": true
+            },
+            "items": {
+              "$ref": "#/components/schemas/Tag"
+            }
+          },
+          "status": {
+            "type": "string",
+            "description": "pet status in the store",
+            "enum": ["available", "pending", "sold"]
+          }
+        },
+        "xml": {
+          "name": "pet"
+        }
+      },
+      "PaymentRequired": {
+        "type": "object",
+        "required": ["error", "message", "x402Version", "paymentRequirements"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Payment Required"
+          },
+          "message": {
+            "type": "string",
+            "example": "This resource requires a valid X402 payment"
+          },
+          "x402Version": {
+            "type": "integer",
+            "example": 1
+          },
+          "paymentRequirements": {
+            "type": "object",
+            "properties": {
+              "scheme": {
+                "type": "string",
+                "enum": ["exact", "range"]
+              },
+              "network": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "payTo": {
+                "type": "string"
+              },
+              "asset": {
+                "type": "string"
+              },
+              "maxAmountRequired": {
+                "type": "string"
+              },
+              "maxTimeoutSeconds": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "headers": {
+      "X-Payment-Valid": {
+        "description": "Indicates if the payment was valid",
+        "schema": {
+          "type": "string",
+          "enum": ["true", "false"],
+          "example": "true"
+        }
+      },
+      "X-Payment-Tx": {
+        "description": "Transaction hash/signature of the payment",
+        "schema": {
+          "type": "string",
+          "example": "5xG7h8K9m2N4p6Q8s1T3v5W7y9Z1b3D5f7H9j1L3n5P7r9T1v3X5z7B9d1F3h5J7"
+        }
+      },
+      "X-Payment-Network": {
+        "description": "Blockchain network used for payment",
+        "schema": {
+          "type": "string",
+          "example": "solana-devnet"
+        }
+      },
+      "X-Payment-Payer": {
+        "description": "Public key of the payer",
+        "schema": {
+          "type": "string",
+          "example": "7xKpQ8sR2T4v6W8y1Z3b5D7f9H1j3L5n7P9r1T3v5X7z"
+        }
+      }
+    },
+    "responses": {
+      "PaymentRequired": {
+        "description": "Payment Required - x402 payment needed",
+        "headers": {
+          "X-Payment-Status": {
+            "description": "Payment status indicator",
+            "schema": {
+              "type": "string",
+              "example": "required"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PaymentRequired"
+            },
+            "example": {
+              "error": "Payment Required",
+              "message": "This resource requires a valid X402 payment",
+              "x402Version": 1,
+              "paymentRequirements": {
+                "scheme": "exact",
+                "network": "solana-devnet",
+                "description": "Payment required to access this resource",
+                "payTo": "4ALzeixKQvVwVX65g9Rk9n7WPBRoMwgwymFXh5EiFpU8",
+                "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+                "maxAmountRequired": "1000000",
+                "maxTimeoutSeconds": 60
+              },
+              "instructions": {
+                "step1": "Sign a transaction with your wallet",
+                "step2": "Include the signed payment in the 'X-Payment-x402' header",
+                "headerExample": "X-Payment-x402: {\"transaction\":\"base58_tx\",\"network\":\"solana-devnet\"}"
+              }
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "X402Payment": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Payment-x402",
+        "description": "x402 payment header containing signed transaction proof.\n\nExample value:\n```json\n{\n  \"transaction\": \"base58_encoded_signed_transaction\",\n  \"network\": \"solana-devnet\",\n  \"version\": 1\n}\n```\n"
+      }
+    }
+  }
+}
